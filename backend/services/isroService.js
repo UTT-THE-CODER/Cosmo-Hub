@@ -1,8 +1,3 @@
-/**
- * isroService.js — Reads official ISRO press releases and catalogue data.
- * News source: https://www.isro.gov.in/Press.html
- * Catalogue API: https://isro.vercel.app
- */
 import axios from 'axios';
 import { safeDate, sanitizeText } from '../utils/helpers.js';
 
@@ -109,10 +104,6 @@ async function fetchReleaseMetadata(release) {
   }
 }
 
-/**
- * Read the official ISRO press archive. The community API only contains
- * spacecraft/launcher catalogue records, so it is not suitable as a news feed.
- */
 export async function fetchISROPressReleases(limit = 30) {
   const response = await axios.get(PRESS_ARCHIVE_URL, {
     timeout: TIMEOUT,
@@ -131,37 +122,24 @@ export async function fetchISROPressReleases(limit = 30) {
   return results;
 }
 
-/**
- * Fetch ISRO spacecrafts list.
- */
 export async function fetchISROSpacecrafts() {
   const res = await axios.get(`${BASE}/api/spacecrafts`, { timeout: TIMEOUT });
-  // The API returns { spacecrafts: [...] } or { data: [...] }
   const data = res.data;
   return data?.spacecrafts || data?.data || (Array.isArray(data) ? data : []);
 }
 
-/**
- * Fetch ISRO launchers list.
- */
 export async function fetchISROLaunchers() {
   const res = await axios.get(`${BASE}/api/launchers`, { timeout: TIMEOUT });
   const data = res.data;
   return data?.launchers || data?.data || (Array.isArray(data) ? data : []);
 }
 
-/**
- * Fetch ISRO customer satellites.
- */
 export async function fetchISROCustomerSatellites() {
   const res = await axios.get(`${BASE}/api/customer_satellites`, { timeout: TIMEOUT });
   const data = res.data;
   return data?.customer_satellites || data?.data || (Array.isArray(data) ? data : []);
 }
 
-/**
- * Fetch ISRO centres.
- */
 export async function fetchISROCentres() {
   const res = await axios.get(`${BASE}/api/centres`, { timeout: TIMEOUT });
   const data = res.data;

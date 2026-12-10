@@ -1,8 +1,3 @@
-/**
- * newsScheduler.js — Automated news fetching using node-cron.
- * Fetches each source independently every 30 minutes.
- * Individual source failures do not affect others.
- */
 import cron from 'node-cron';
 import {
   fetchAndStoreNASA,
@@ -16,9 +11,6 @@ import {
 
 let isRunning = false;
 
-/**
- * Run a single fetch task with error isolation and logging.
- */
 async function runTask(name, fn) {
   const start = Date.now();
   try {
@@ -31,16 +23,9 @@ async function runTask(name, fn) {
   }
 }
 
-/**
- * Start all scheduled fetch jobs.
- * - All sources: every 30 minutes
- * - NASA APOD specifically: once per day at midnight
- * - Exoplanets: every 6 hours (data doesn't change often)
- */
 export function startScheduler() {
   console.log('[Scheduler] Starting news fetch scheduler...');
 
-  // Full refresh every 30 minutes — stagger sources to avoid rate limits
   cron.schedule('*/30 * * * *', async () => {
     if (isRunning) {
       console.log('[Scheduler] Previous run still in progress, skipping.');
@@ -59,12 +44,10 @@ export function startScheduler() {
     }
   });
 
-  // ISRO data doesn't update frequently — every 2 hours
   cron.schedule('0 */2 * * *', async () => {
     await runTask('ISRO', fetchAndStoreISRO);
   });
 
-  // Exoplanet data updates infrequently — every 6 hours
   cron.schedule('0 */6 * * *', async () => {
     await runTask('Exoplanets', fetchAndStoreExoplanets);
   });
@@ -75,10 +58,6 @@ export function startScheduler() {
   console.log('[Scheduler]   - Exoplanets: every 6 hours');
 }
 
-/**
- * Run an initial full fetch immediately on startup.
- * This populates the database before the first cron fires.
- */
 export async function initialFetch() {
   console.log('[Scheduler] Running initial data fetch on startup...');
   isRunning = true;

@@ -1,7 +1,3 @@
-/**
- * esaService.js — Fetches ESA news from official RSS feeds.
- * RSS feeds: https://www.esa.int/Services/RSS_Feeds
- */
 import Parser from 'rss-parser';
 
 const parser = new Parser({
@@ -25,11 +21,6 @@ const ESA_FEEDS = [
   { url: 'https://www.esa.int/rssfeed/Enabling_Support/Space_Engineering_Technology', label: 'Technology' },
 ];
 
-/**
- * Fetch all ESA RSS feeds in parallel.
- * Uses Promise.allSettled so one failed feed doesn't break others.
- * Returns a flat, de-duplicated array of feed items.
- */
 export async function fetchESANews() {
   const results = await Promise.allSettled(
     ESA_FEEDS.map(feed => parser.parseURL(feed.url))
