@@ -1,14 +1,26 @@
+/**
+ * nasaService.js — Fetches data from NASA public APIs.
+ * Uses:
+ *   - APOD (Astronomy Picture of the Day)
+ *   - NeoWs (Near Earth Objects)
+ *   - DONKI (Space Weather Events)
+ * API key is read from environment variables — NEVER exposed to the client.
+ */
 import axios from 'axios';
 import dotenv from 'dotenv';
 dotenv.config();
 
 const NASA_KEY = process.env.NASA_API_KEY || 'DEMO_KEY';
 const BASE = 'https://api.nasa.gov';
-const TIMEOUT = 12000;
+const TIMEOUT = 12000; // 12s timeout per request
 const IMAGE_SEARCH_BASE = 'https://images-api.nasa.gov/search';
 const imageSearchCache = new Map();
 const IMAGE_CACHE_DURATION = 24 * 60 * 60 * 1000;
 
+/**
+ * Fetch NASA Astronomy Picture of the Day.
+ * @param {string} date - YYYY-MM-DD (defaults to today)
+ */
 export async function fetchAPOD(date = null) {
   const params = { api_key: NASA_KEY };
   if (date) params.date = date;
@@ -17,6 +29,10 @@ export async function fetchAPOD(date = null) {
   return res.data;
 }
 
+/**
+ * Fetch recent Near Earth Objects from NeoWs.
+ * Returns objects for the next 7 days.
+ */
 export async function fetchNEOs() {
   const today = new Date();
   const endDate = new Date(today);
@@ -33,10 +49,14 @@ export async function fetchNEOs() {
     timeout: TIMEOUT,
   });
 
+  // Flatten the date-keyed objects into a single array
   const neosByDate = res.data.near_earth_objects || {};
   return Object.values(neosByDate).flat();
 }
 
+/**
+ * Search NASA's public image library for an image explicitly matching a NEO.
+ */
 export async function fetchNASAImageForNEO({ name, designation }) {
   const searchTerm = designation || name;
   if (!searchTerm) return null;
@@ -106,6 +126,9 @@ export async function fetchNASAImageForNEO({ name, designation }) {
   }
 }
 
+/**
+ * Fetch recent Solar Flare events from NASA DONKI.
+ */
 export async function fetchDONKISolarFlares() {
   const endDate = new Date();
   const startDate = new Date();
@@ -123,6 +146,9 @@ export async function fetchDONKISolarFlares() {
   return Array.isArray(res.data) ? res.data : [];
 }
 
+/**
+ * Fetch recent Coronal Mass Ejection events from NASA DONKI.
+ */
 export async function fetchDONKICMEs() {
   const endDate = new Date();
   const startDate = new Date();
@@ -140,6 +166,9 @@ export async function fetchDONKICMEs() {
   return Array.isArray(res.data) ? res.data : [];
 }
 
+/**
+ * Fetch Geomagnetic Storm events from NASA DONKI.
+ */
 export async function fetchDONKIGeoStorms() {
   const endDate = new Date();
   const startDate = new Date();

@@ -15,9 +15,13 @@ const pool = mysql.createPool({
   timezone: '+00:00',
 });
 
+/**
+ * Initialize database tables on startup.
+ */
 export async function initDB() {
   const conn = await pool.getConnection();
   try {
+    // Create database if it doesn't exist
     await conn.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'space_news'}\``);
     await conn.query(`USE \`${process.env.DB_NAME || 'space_news'}\``);
 
@@ -48,6 +52,7 @@ export async function initDB() {
       await conn.query('ALTER TABLE news ADD COLUMN metadata JSON NULL');
     }
 
+    // APOD table for NASA Astronomy Picture of the Day
     await conn.query(`
       CREATE TABLE IF NOT EXISTS apod (
         id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -62,6 +67,7 @@ export async function initDB() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
 
+    // SpaceX launches table
     await conn.query(`
       CREATE TABLE IF NOT EXISTS launches (
         id            VARCHAR(64) PRIMARY KEY,
@@ -81,15 +87,16 @@ export async function initDB() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
 
+    // Exoplanets table
     await conn.query(`
       CREATE TABLE IF NOT EXISTS exoplanets (
         pl_name       VARCHAR(128) PRIMARY KEY,
         hostname      VARCHAR(128),
         disc_year     SMALLINT,
-        pl_rade       FLOAT,
-        pl_bmasse     FLOAT,
-        pl_orbper     FLOAT,
-        sy_dist       FLOAT,
+        pl_rade       FLOAT COMMENT 'Planet radius in Earth radii',
+        pl_bmasse     FLOAT COMMENT 'Planet mass in Earth masses',
+        pl_orbper     FLOAT COMMENT 'Orbital period in days',
+        sy_dist       FLOAT COMMENT 'Distance to system in pc',
         fetched_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);

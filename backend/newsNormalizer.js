@@ -1,3 +1,20 @@
+/**
+ * newsNormalizer.js — Converts raw API responses into a unified news article format.
+ *
+ * Unified shape:
+ * {
+ *   title: string,
+ *   description: string,
+ *   content: string | null,
+ *   image_url: string | null,
+ *   source: string,
+ *   category: string,
+ *   original_url: string,
+ *   published_at: Date | null,
+ *   metadata: object | null,
+ * }
+ */
+
 import { sanitizeText, safeDate } from './utils/helpers.js';
 
 function numberOrNull(value) {
@@ -54,6 +71,9 @@ export function isValidNewsArticle(article) {
     && hasContent;
 }
 
+/**
+ * Normalize an arXiv RSS entry.
+ */
 export function normalizeArxiv(item) {
   const authors = item.author
     ? String(item.author).split(/\s*,\s*/).filter(Boolean)
@@ -79,7 +99,11 @@ export function normalizeArxiv(item) {
   };
 }
 
+/**
+ * Normalize an ESA RSS entry.
+ */
 export function normalizeESA(item) {
+  // ESA items have enclosure or media images sometimes
   const imageUrl =
     item.enclosure?.url ||
     item['media:content']?.url ||
@@ -104,6 +128,9 @@ export function normalizeESA(item) {
   };
 }
 
+/**
+ * Normalize NASA APOD into a news article.
+ */
 export function normalizeAPOD(apod) {
   const dateId = typeof apod.date === 'string'
     ? apod.date.slice(2).replaceAll('-', '')
@@ -126,6 +153,9 @@ export function normalizeAPOD(apod) {
   };
 }
 
+/**
+ * Normalize NASA DONKI (space weather) event.
+ */
 export function normalizeDONKI(event, eventType) {
   const eventTime = event.beginTime || event.startTime || event.eventTime || '';
   const analysis = event.cmeAnalyses?.find(item => item.isMostAccurate) || event.cmeAnalyses?.[0] || null;
@@ -163,6 +193,9 @@ export function normalizeDONKI(event, eventType) {
   };
 }
 
+/**
+ * Normalize a NeoWs Near Earth Object into a news blurb.
+ */
 export function normalizeNEO(neo) {
   const approaches = Array.isArray(neo.close_approach_data) ? neo.close_approach_data : [];
   const earthApproaches = approaches.filter(approach => approach.orbiting_body === 'Earth');
@@ -225,6 +258,9 @@ export function normalizeNEO(neo) {
   };
 }
 
+/**
+ * Normalize a SpaceX launch.
+ */
 export function normalizeSpaceXLaunch(launch, rockets = []) {
   const rocket = rockets.find(r => r.id === launch.rocket)
     || (typeof launch.rocket === 'object' ? launch.rocket : null);
@@ -256,6 +292,9 @@ export function normalizeSpaceXLaunch(launch, rockets = []) {
   };
 }
 
+/**
+ * Normalize an official ISRO press release without manufacturing missing fields.
+ */
 export function normalizeISROPressRelease(item) {
   return {
     title: sanitizeText(item.title),
@@ -274,6 +313,9 @@ export function normalizeISROPressRelease(item) {
   };
 }
 
+/**
+ * Normalize an exoplanet archive record for its existing data-driven section.
+ */
 export function normalizeExoplanet(planet) {
   const details = [
     planet.hostname ? `Host star: ${planet.hostname}` : null,

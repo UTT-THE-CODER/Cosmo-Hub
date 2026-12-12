@@ -1,3 +1,7 @@
+/**
+ * newsStore.js — Database storage layer for all news articles.
+ * Handles upserts (insert or update) to prevent duplicates using url_hash.
+ */
 import pool from './db.js';
 import { isValidNewsArticle } from './newsNormalizer.js';
 import { toMySQLDateTime, truncate } from './utils/helpers.js';
@@ -20,6 +24,11 @@ const NEWS_QUALITY_CONDITION = `
   AND LOWER(TRIM(COALESCE(content, ''))) NOT REGEXP '^(an isro launch vehicle|an isro spacecraft mission|no description available|description unavailable|no summary available)[.!?]*$'
 `;
 
+/**
+ * Upsert a single normalized article into the news table.
+ * Uses INSERT ... ON DUPLICATE KEY UPDATE to handle existing URLs.
+ * @param {object} article - normalized article from newsNormalizer.js
+ */
 export async function upsertArticle(article) {
   if (!isValidNewsArticle(article)) {
     throw new TypeError('Article failed news quality validation.');
@@ -53,6 +62,9 @@ export async function upsertArticle(article) {
   await pool.execute(sql, values);
 }
 
+/**
+ * Bulk upsert an array of articles. Skips invalid entries.
+ */
 export async function upsertArticles(articles) {
   let inserted = 0;
   let rejected = 0;
@@ -75,6 +87,9 @@ export async function upsertArticles(articles) {
   return { inserted, rejected, failed };
 }
 
+/**
+ * Query paginated news articles with optional category/source/search filters.
+ */
 export async function queryNews({
   category = null,
   source = null,
@@ -134,6 +149,9 @@ export async function queryNews({
   };
 }
 
+/**
+ * Fetch one news article, including source-provided text, by database ID.
+ */
 export async function getNewsArticle(id) {
   const [rows] = await pool.execute(
     `SELECT id, title, description, content, image_url, source, category, published_at, metadata
@@ -178,6 +196,9 @@ export async function getRelatedNEOArticles(id, limit = 3) {
   return rows;
 }
 
+/**
+ * Upsert NASA APOD record.
+ */
 export async function upsertAPOD(apod) {
   const sql = `
     INSERT INTO apod (date, title, explanation, url, hdurl, media_type, copyright, fetched_at)
@@ -202,6 +223,9 @@ export async function upsertAPOD(apod) {
   ]);
 }
 
+/**
+ * Get the latest APOD from the database.
+ */
 export async function getLatestAPOD() {
   const [rows] = await pool.execute(
     'SELECT * FROM apod ORDER BY date DESC LIMIT 1'
@@ -209,6 +233,9 @@ export async function getLatestAPOD() {
   return rows[0] || null;
 }
 
+/**
+ * Upsert a SpaceX launch.
+ */
 export async function upsertLaunch(launch) {
   const sql = `
     INSERT INTO launches (id, name, date_utc, success, upcoming, details, rocket_name, patch_small, patch_large, webcast, wikipedia, article, flight_number, fetched_at)
@@ -240,6 +267,9 @@ export async function upsertLaunch(launch) {
   ]);
 }
 
+/**
+ * Get recent launches from the database.
+ */
 export async function getLaunches({ upcoming = false, limit = 20 } = {}) {
   const [rows] = await pool.execute(
     `SELECT * FROM launches WHERE upcoming = ? ORDER BY date_utc DESC LIMIT ?`,
@@ -248,6 +278,9 @@ export async function getLaunches({ upcoming = false, limit = 20 } = {}) {
   return rows;
 }
 
+/**
+ * Upsert an exoplanet record.
+ */
 export async function upsertExoplanet(planet) {
   const sql = `
     INSERT INTO exoplanets (pl_name, hostname, disc_year, pl_rade, pl_bmasse, pl_orbper, sy_dist, fetched_at)
@@ -272,6 +305,9 @@ export async function upsertExoplanet(planet) {
   ]);
 }
 
+/**
+ * Get exoplanets from the database.
+ */
 export async function getExoplanets({ limit = 100, page = 1 } = {}) {
   const offset = (Math.max(1, page) - 1) * limit;
   const [rows] = await pool.execute(

@@ -1,3 +1,8 @@
+/**
+ * newsController.js — Business logic layer.
+ * Coordinates fetching from external APIs, normalizing data, storing to DB,
+ * and querying cached data for API responses.
+ */
 import {
   fetchAPOD,
   fetchNEOs,
@@ -41,6 +46,9 @@ import {
   getExoplanets,
 } from './newsStore.js';
 
+/**
+ * Fetch and store all NASA news (APOD, DONKI, NEOs).
+ */
 export async function fetchAndStoreNASA() {
   const results = await Promise.allSettled([
     fetchAPOD(),
@@ -51,6 +59,7 @@ export async function fetchAndStoreNASA() {
 
   const articles = [];
 
+  // APOD
   if (results[0].status === 'fulfilled' && results[0].value) {
     const apod = results[0].value;
     await upsertAPOD(apod).catch(e => console.warn('[NASA] APOD store failed:', e.message));
@@ -59,6 +68,7 @@ export async function fetchAndStoreNASA() {
     console.warn('[NASA] APOD fetch failed:', results[0].reason?.message);
   }
 
+  // Solar Flares
   if (results[1].status === 'fulfilled') {
     for (const event of results[1].value.slice(0, 5)) {
       articles.push(normalizeDONKI(event, 'Solar Flare'));
@@ -67,6 +77,7 @@ export async function fetchAndStoreNASA() {
     console.warn('[NASA] DONKI FLR failed:', results[1].reason?.message);
   }
 
+  // CMEs
   if (results[2].status === 'fulfilled') {
     for (const event of results[2].value.slice(0, 5)) {
       articles.push(normalizeDONKI(event, 'Coronal Mass Ejection'));
@@ -75,6 +86,7 @@ export async function fetchAndStoreNASA() {
     console.warn('[NASA] DONKI CME failed:', results[2].reason?.message);
   }
 
+  // NEOs
   if (results[3].status === 'fulfilled') {
     for (const neo of results[3].value.slice(0, 10)) {
       articles.push(normalizeNEO(neo));
@@ -88,6 +100,9 @@ export async function fetchAndStoreNASA() {
   return stored;
 }
 
+/**
+ * Fetch and store SpaceX launches.
+ */
 export async function fetchAndStoreSpaceX() {
   const results = await Promise.allSettled([
     fetchRockets(),
@@ -103,6 +118,7 @@ export async function fetchAndStoreSpaceX() {
   if (results[1].status === 'rejected') console.warn('[SpaceX] Recent launches failed:', results[1].reason?.message);
   if (results[2].status === 'rejected') console.warn('[SpaceX] Upcoming launches failed:', results[2].reason?.message);
 
+  // Store raw launches to launches table
   const allLaunches = [...recentLaunches, ...upcomingLaunches];
   for (const launch of allLaunches) {
     const rocketObj = rockets.find(r => r.id === launch.rocket) || null;
@@ -110,12 +126,16 @@ export async function fetchAndStoreSpaceX() {
     await upsertLaunch(augmented).catch(e => console.warn('[SpaceX] Launch store failed:', e.message));
   }
 
+  // Normalize into news articles
   const articles = allLaunches.map(l => normalizeSpaceXLaunch(l, rockets));
   const stored = await upsertArticles(articles);
   console.log(`[SpaceX] Stored: ${stored.inserted} articles, rejected: ${stored.rejected}, failed: ${stored.failed}`);
   return stored;
 }
 
+/**
+ * Fetch and store ISRO data.
+ */
 export async function fetchAndStoreISRO() {
   const releases = await fetchISROPressReleases();
   const articles = releases.map(normalizeISROPressRelease);
@@ -127,6 +147,9 @@ export async function fetchAndStoreISRO() {
   return stored;
 }
 
+/**
+ * Fetch and store ESA news from RSS.
+ */
 export async function fetchAndStoreESA() {
   const items = await fetchESANews();
   const articles = items.slice(0, 30).map(normalizeESA);
@@ -135,6 +158,9 @@ export async function fetchAndStoreESA() {
   return stored;
 }
 
+/**
+ * Fetch and store arXiv astronomy papers.
+ */
 export async function fetchAndStoreAstronomy() {
   const items = await fetchArxivAstronomy();
   const articles = items.slice(0, 40).map(normalizeArxiv);
@@ -143,6 +169,9 @@ export async function fetchAndStoreAstronomy() {
   return stored;
 }
 
+/**
+ * Fetch and store exoplanet data.
+ */
 export async function fetchAndStoreExoplanets() {
   const planets = await fetchExoplanets(200);
 
@@ -158,6 +187,9 @@ export async function fetchAndStoreExoplanets() {
   return stored;
 }
 
+/**
+ * Fetch and store ALL sources. Uses Promise.allSettled to isolate failures.
+ */
 export async function fetchAndStoreAll() {
   console.log('[Scheduler] Starting full news fetch...');
   const results = await Promise.allSettled([
@@ -179,6 +211,10 @@ export async function fetchAndStoreAll() {
   });
   console.log('[Scheduler] Full fetch complete.');
 }
+
+// ───────────────────────────────────────────────
+// Express route handler functions
+// ───────────────────────────────────────────────
 
 export async function handleGetNews(req, res) {
   try {
@@ -248,6 +284,7 @@ export async function handleGetAPOD(req, res) {
   try {
     const apod = await getLatestAPOD();
     if (!apod) {
+      // Attempt live fetch if DB is empty
       try {
         const live = await fetchAPOD();
         await upsertAPOD(live);
